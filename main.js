@@ -4,6 +4,9 @@ const status = document.getElementById('status');
 const modelSelect = document.getElementById('modelSelect');
 const themeToggle = document.getElementById('themeToggle');
 
+let conversation = [];
+
+
 
 function applyTheme(theme) {
     if (theme === 'light') {
@@ -20,7 +23,19 @@ function applyTheme(theme) {
 themeToggle.addEventListener('click', () => {
     const isLight = document.body.classList.contains('light');
     applyTheme(isLight ? 'dark' : 'light');
-  });
+});
+
+
+
+function buildPrompt(userMessage) {
+    const history = conversation
+        .map(item => `${item.role}: ${item.content}`)
+        .join('\n');
+
+    return history
+        ? `${history}\nuser: ${userMessage}\nassistant:`
+        : `user: ${userMessage}\nassistant:`;
+}
 
 
 async function loadModels() {
@@ -63,6 +78,16 @@ async function loadModels() {
     }
 }
 
+modelSelect.addEventListener('change', () => {
+    conversation = [];
+    chat.innerHTML = '';
+
+    appendMessage(
+        'assistant',
+        `Switched to ${modelSelect.value}. New conversation started.`
+    );
+});
+
 function appendMessage(role, text, className = '') {
     const div = document.createElement('div');
     div.className = `message ${className}`;
@@ -80,6 +105,8 @@ function escapeHtml(str) {
 
 async function sendPrompt() {
     const prompt = promptInput.value.trim();
+    const finalPrompt = buildPrompt(prompt);
+
     if (!prompt) return;
 
     appendMessage('user', prompt);
@@ -95,21 +122,31 @@ async function sendPrompt() {
             },
             body: JSON.stringify({
                 model: modelSelect.value,
-                prompt: prompt,
+                prompt: finalPrompt,
                 stream: false
             })
         });
+
+
 
         if (!response.ok) {
             throw new Error(`HTTP ${response.status}`);
         }
 
         const data = await response.json();
+        const assistantText = data.response || '[No response returned]';
 
-        appendMessage(
-            'assistant',
-            data.response || '[No response returned]'
-        );
+        conversation.push({
+            role: 'user',
+            content: prompt
+        });
+
+        conversation.push({
+            role: 'assistant',
+            content: assistantText
+        });
+
+        appendMessage('assistant', assistantText);
     } catch (error) {
         appendMessage(
             'assistant',
