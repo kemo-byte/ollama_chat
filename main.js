@@ -91,10 +91,18 @@ modelSelect.addEventListener('change', () => {
 function appendMessage(role, text, className = '') {
     const div = document.createElement('div');
     div.className = `message ${className}`;
-    div.innerHTML = `<span class="${role}">${role === 'user' ? 'You' : 'Assistant'}:</span> ${escapeHtml(text)}`;
+    div.setAttribute('dir', 'auto');
+  
+    div.innerHTML = `
+      <span class="${role}">${role === 'user' ? 'You' : 'Assistant'}:</span>
+      <div class="message-content">${escapeHtml(text)}</div>
+    `;
+  
     chat.appendChild(div);
     chat.scrollTop = chat.scrollHeight;
-}
+  
+    return div;
+  }
 
 function escapeHtml(str) {
     return str
@@ -123,30 +131,56 @@ async function sendPrompt() {
             body: JSON.stringify({
                 model: modelSelect.value,
                 prompt: finalPrompt,
-                stream: false
+                stream: true
             })
         });
-
-
 
         if (!response.ok) {
             throw new Error(`HTTP ${response.status}`);
         }
 
-        const data = await response.json();
-        const assistantText = data.response || '[No response returned]';
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
 
-        conversation.push({
-            role: 'user',
-            content: prompt
-        });
+        let assistantText = '';
 
-        conversation.push({
-            role: 'assistant',
-            content: assistantText
-        });
+        const assistantEl = document.createElement('div');
+        assistantEl.className = 'message assistant';
+        assistantEl.innerHTML = '<span class="assistant">Assistant:</span> ';
+        chat.appendChild(assistantEl);
+        chat.scrollTop = chat.scrollHeight;
 
-        appendMessage('assistant', assistantText);
+        while (true) {
+            const { value, done } = await reader.read();
+            if (done) break;
+
+            const chunk = decoder.decode(value, { stream: true });
+            const lines = chunk.split('\n').filter(Boolean);
+
+            for (const line of lines) {
+                const data = JSON.parse(line);
+
+                if (data.response) {
+                    assistantText += data.response;
+                    assistantEl.innerHTML =
+                        `<span class="assistant">Assistant:</span> ${escapeHtml(assistantText)}`;
+                    chat.scrollTop = chat.scrollHeight;
+                }
+
+                if (data.done) {
+                    conversation.push({
+                        role: 'user',
+                        content: prompt
+                    });
+
+                    conversation.push({
+                        role: 'assistant',
+                        content: assistantText
+                    });
+                }
+            }
+        }
+
     } catch (error) {
         appendMessage(
             'assistant',
