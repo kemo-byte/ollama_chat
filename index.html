@@ -1,30 +1,35 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Ollama Chat</title>
-<link rel="stylesheet" href="style.css">
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Ollama Chat</title>
+    <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
-  <div class="app">
-    <div class="header">Ollama — deepseek-coder:1.3b</div>
+    <div class="app">
+        <h1 class="header">
+                <span>Ollama Chat</span>
+              
+                <div class="header-controls">
+                  <select id="modelSelect"></select>
+                  <button id="themeToggle" type="button">Dark</button>
+                </div>
+        </h1>
 
-    <div class="chat" id="chat"></div>
+        <div class="chat" id="chat"></div>
 
-    <div class="input-bar">
-      <input
-        id="prompt"
-        type="text"
-        placeholder="Type a prompt and press Enter..."
-        autocomplete="off"
-      />
-      <div class="status" id="status"></div>
+        <div class="input-bar">
+            <input id="prompt" type="text" placeholder="Type a prompt and press Enter..." autocomplete="off" />
+            <div class="status" id="status"></div>
+        </div>
     </div>
-  </div>
 
-<script src="main.js">
+    <script src="main.js">
 
-</script>
+    </script>
 </body>
+
 </html>
