@@ -112,52 +112,115 @@ function escapeHtml(str) {
 
 function formatTextContent(text) {
     if (!text) return '';
-    let formatted = text;
     
-    // Normalize and clean up messy bullet patterns:
-    // Convert lines starting with combinations of asterisks and ampersands to a consistent bullet mark '✦'
-    formatted = formatted.replace(/^\s*([\*\-\u2022]|&amp;)\s+([\*\-\u2022]|&amp;)\s+/gm, '✦ ');
-    formatted = formatted.replace(/^\s*\*\*\s+([\*\-\u2022]|&amp;)\s+/gm, '✦ ');
-    formatted = formatted.replace(/^\s*([\*\-\u2022]|&amp;)\s+/gm, '✦ ');
+    const lines = text.split('\n');
+    const resultElements = [];
+    
+    let inCodeBlock = false;
+    let codeLanguage = '';
+    let codeLines = [];
+    
+    let normalTextLines = [];
+    
+    const flushNormalText = () => {
+        if (normalTextLines.length === 0) return;
+        
+        let formattedText = normalTextLines.join('\n');
+        
+        // Normalize and clean up messy bullet patterns:
+        formattedText = formattedText.replace(/^\s*([\*\-\u2022]|&amp;)\s+([\*\-\u2022]|&amp;)\s+/gm, '✦ ');
+        formattedText = formattedText.replace(/^\s*\*\*\s+([\*\-\u2022]|&amp;)\s+/gm, '✦ ');
+        formattedText = formattedText.replace(/^\s*([\*\-\u2022]|&amp;)\s+/gm, '✦ ');
 
-    // Organize list items: consecutive lines starting with '✦' are grouped together 
-    // and merged into a single beautiful horizontal list line, separated by a sleek spacer '✦'
-    let lines = formatted.split('\n');
-    let organizedLines = [];
-    let currentListGroup = [];
+        // Organize list items: consecutive lines starting with '✦' are grouped together 
+        // and merged into a single beautiful horizontal list line, separated by a sleek spacer '✦'
+        let subLines = formattedText.split('\n');
+        let organizedLines = [];
+        let currentListGroup = [];
 
-    const flushListGroup = () => {
-        if (currentListGroup.length > 0) {
-            organizedLines.push(`<div class="single-line-list">${currentListGroup.join(' <span class="list-separator">✦</span> ')}</div>`);
-            currentListGroup = [];
+        const flushListGroup = () => {
+            if (currentListGroup.length > 0) {
+                organizedLines.push(`<div class="single-line-list">${currentListGroup.join(' <span class="list-separator">✦</span> ')}</div>`);
+                currentListGroup = [];
+            }
+        };
+
+        for (let i = 0; i < subLines.length; i++) {
+            let line = subLines[i];
+            let trimmed = line.trim();
+
+            if (trimmed.startsWith('✦')) {
+                let itemContent = trimmed.substring(1).trim();
+                if (itemContent) {
+                    currentListGroup.push(itemContent);
+                }
+            } else {
+                flushListGroup();
+                organizedLines.push(line);
+            }
         }
+        flushListGroup();
+
+        formattedText = organizedLines.join('\n');
+
+        // Parse bold markdown formatting: **text** -> <strong>text</strong>
+        formattedText = formattedText.replace(/\*\*([^\*]+)\*\*/g, '<strong>$1</strong>');
+        
+        // Parse italic markdown formatting: *text* -> <em>text</em>
+        formattedText = formattedText.replace(/\*([^\*]+)\*/g, '<em>$1</em>');
+        
+        // Parse inline code formatting: `code` -> <code class="inline-code">code</code>
+        formattedText = formattedText.replace(/`([^`]+)`/g, '<code class="inline-code">$1</code>');
+        
+        resultElements.push(formattedText);
+        normalTextLines = [];
+    };
+    
+    const flushCodeBlock = () => {
+        const lang = codeLanguage || 'code';
+        const codeText = codeLines.join('\n');
+        const codeBlockHtml = `
+<div class="code-block-container" dir="ltr">
+    <div class="code-block-header">
+        <span class="code-language">${lang}</span>
+        <button class="copy-code-btn" type="button">Copy</button>
+    </div>
+    <pre class="code-block-pre"><code class="code-block-code">${codeText}</code></pre>
+</div>`;
+        resultElements.push(codeBlockHtml);
+        codeLines = [];
+        codeLanguage = '';
     };
 
     for (let i = 0; i < lines.length; i++) {
-        let line = lines[i];
-        let trimmed = line.trim();
-
-        if (trimmed.startsWith('✦')) {
-            let itemContent = trimmed.substring(1).trim();
-            if (itemContent) {
-                currentListGroup.push(itemContent);
+        const line = lines[i];
+        const trimmed = line.trim();
+        
+        if (trimmed.startsWith('```')) {
+            if (inCodeBlock) {
+                flushCodeBlock();
+                inCodeBlock = false;
+            } else {
+                flushNormalText();
+                inCodeBlock = true;
+                codeLanguage = trimmed.substring(3).trim();
             }
         } else {
-            flushListGroup();
-            organizedLines.push(line);
+            if (inCodeBlock) {
+                codeLines.push(line);
+            } else {
+                normalTextLines.push(line);
+            }
         }
     }
-    flushListGroup();
-
-    formatted = organizedLines.join('\n');
-
-    // Parse bold markdown formatting: **text** -> <strong>text</strong>
-    formatted = formatted.replace(/\*\*([^\*]+)\*\*/g, '<strong>$1</strong>');
     
-    // Parse italic markdown formatting: *text* -> <em>text</em>
-    formatted = formatted.replace(/\*([^\*]+)\*/g, '<em>$1</em>');
+    if (inCodeBlock) {
+        flushCodeBlock();
+    } else {
+        flushNormalText();
+    }
     
-    return formatted;
+    return resultElements.join('\n');
 }
 
 async function sendPrompt() {
@@ -217,7 +280,13 @@ async function sendPrompt() {
                 if (data.response) {
                     assistantText += data.response;
                     const isAtBottom = chat.scrollHeight - chat.scrollTop - chat.clientHeight < 50;
+                    
+                    const savedSel = getSelectionCharacterOffsetWithin(contentEl);
                     contentEl.innerHTML = formatTextContent(escapeHtml(assistantText));
+                    if (savedSel) {
+                        restoreSelectionCharacterOffsetWithin(contentEl, savedSel);
+                    }
+                    
                     if (isAtBottom) {
                         chat.scrollTop = chat.scrollHeight;
                     }
@@ -265,3 +334,93 @@ loadModels();
 promptInput.focus();
 
 applyTheme(localStorage.getItem('theme') || 'dark');
+
+function getSelectionCharacterOffsetWithin(element) {
+    const selection = window.getSelection();
+    if (!selection || selection.rangeCount === 0) {
+        return null;
+    }
+    const range = selection.getRangeAt(0);
+    if (!element.contains(range.startContainer) || !element.contains(range.endContainer)) {
+        return null;
+    }
+    
+    const preSelectionRange = range.cloneRange();
+    preSelectionRange.selectNodeContents(element);
+    preSelectionRange.setEnd(range.startContainer, range.startOffset);
+    const start = preSelectionRange.toString().length;
+    
+    return {
+        start: start,
+        end: start + range.toString().length
+    };
+}
+
+function restoreSelectionCharacterOffsetWithin(element, selectionState) {
+    if (!selectionState) return;
+    const selection = window.getSelection();
+    if (!selection) return;
+    
+    let charIndex = 0;
+    const range = document.createRange();
+    range.setStart(element, 0);
+    range.collapse(true);
+    
+    const nodeStack = [element];
+    let foundStart = false;
+    let foundEnd = false;
+    
+    while (nodeStack.length > 0) {
+        const node = nodeStack.pop();
+        
+        if (node.nodeType === Node.TEXT_NODE) {
+            const nextCharIndex = charIndex + node.length;
+            if (!foundStart && selectionState.start >= charIndex && selectionState.start <= nextCharIndex) {
+                range.setStart(node, selectionState.start - charIndex);
+                foundStart = true;
+            }
+            if (!foundEnd && selectionState.end >= charIndex && selectionState.end <= nextCharIndex) {
+                range.setEnd(node, selectionState.end - charIndex);
+                foundEnd = true;
+            }
+            charIndex = nextCharIndex;
+        } else {
+            let i = node.childNodes.length;
+            while (i--) {
+                nodeStack.push(node.childNodes[i]);
+            }
+        }
+        
+        if (foundStart && foundEnd) {
+            break;
+        }
+    }
+    
+    if (foundStart) {
+        if (!foundEnd) {
+            range.setEnd(element, element.childNodes.length);
+        }
+        selection.removeAllRanges();
+        selection.addRange(range);
+    }
+}
+
+chat.addEventListener('click', (event) => {
+    if (event.target && event.target.classList.contains('copy-code-btn')) {
+        const button = event.target;
+        const container = button.closest('.code-block-container');
+        const codeEl = container.querySelector('.code-block-code');
+        const textToCopy = codeEl.textContent;
+
+        navigator.clipboard.writeText(textToCopy).then(() => {
+            button.textContent = 'Copied!';
+            button.classList.add('copied');
+            setTimeout(() => {
+                button.textContent = 'Copy';
+                button.classList.remove('copied');
+            }, 2000);
+        }).catch(err => {
+            console.error('Failed to copy text: ', err);
+        });
+    }
+});

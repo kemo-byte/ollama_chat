@@ -209,3 +209,143 @@ body.light .single-line-list {
 body.light .list-separator {
   color: #c7254e;
 }
+
+/* Inline Code Styles */
+.inline-code {
+  font-family: "Fira Code", Consolas, Monaco, monospace;
+  background: rgba(48, 56, 74, 0.45);
+  border: 1px solid rgba(48, 56, 74, 0.7);
+  padding: 3px 6px;
+  border-radius: 5px;
+  font-size: 0.9em;
+  color: #e2a865;
+  word-break: break-all;
+}
+body.light .inline-code {
+  background: rgba(0, 0, 0, 0.05);
+  border-color: rgba(0, 0, 0, 0.08);
+  color: #c7254e;
+}
+
+/* Code Block Containers */
+.code-block-container {
+  background: #141822;
+  border: 1px solid #2a3142;
+  border-radius: 10px;
+  margin: 16px 0;
+  overflow: hidden;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+body.light .code-block-container {
+  background: #f6f8fa;
+  border-color: #d0d7de;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+}
+
+/* Code Block Header */
+.code-block-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #0d1117;
+  padding: 8px 16px;
+  border-bottom: 1px solid #2a3142;
+}
+body.light .code-block-header {
+  background: #eaeef2;
+  border-bottom-color: #d0d7de;
+}
+
+.code-language {
+  font-family: system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  color: #8a93a5;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+body.light .code-language {
+  color: #57606a;
+}
+
+/* Copy Button */
+.copy-code-btn {
+  background: #1f2430;
+  border: 1px solid #30384a;
+  color: #cdd1d9;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 5px;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.copy-code-btn:hover {
+  background: #30384a;
+  color: #ffffff;
+  border-color: #444f68;
+}
+.copy-code-btn:active {
+  transform: scale(0.95);
+}
+.copy-code-btn.copied {
+  background: #1d352b;
+  border-color: #2e5944;
+  color: #52c41a;
+}
+body.light .copy-code-btn {
+  background: #ffffff;
+  border-color: #d0d7de;
+  color: #24292f;
+}
+body.light .copy-code-btn:hover {
+  background: #f3f4f6;
+  border-color: #8c959f;
+}
+body.light .copy-code-btn.copied {
+  background: #dafbe1;
+  border-color: #2da44e;
+  color: #1a7f37;
+}
+
+/* Code Pre and Code */
+.code-block-pre {
+  margin: 0;
+  padding: 16px;
+  overflow-x: auto;
+}
+.code-block-code {
+  font-family: "Fira Code", Consolas, Monaco, "Andale Mono", monospace;
+  font-size: 13.5px;
+  color: #e6edf3;
+  line-height: 1.6;
+  tab-size: 4;
+  -moz-tab-size: 4;
+}
+body.light .code-block-code {
+  color: #24292f;
+}
+
+/* Custom Scrollbar for Code Block */
+.code-block-pre::-webkit-scrollbar {
+  height: 8px;
+}
+.code-block-pre::-webkit-scrollbar-track {
+  background: transparent;
+}
+.code-block-pre::-webkit-scrollbar-thumb {
+  background: #2b3245;
+  border-radius: 4px;
+}
+.code-block-pre::-webkit-scrollbar-thumb:hover {
+  background: #3c4661;
+}
+body.light .code-block-pre::-webkit-scrollbar-thumb {
+  background: #d0d7de;
+}
+body.light .code-block-pre::-webkit-scrollbar-thumb:hover {
+  background: #afb8c1;
+}
