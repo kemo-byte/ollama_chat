@@ -91,24 +91,73 @@ modelSelect.addEventListener('change', () => {
 function appendMessage(role, text, className = '') {
     const div = document.createElement('div');
     div.className = `message ${className}`;
-    div.setAttribute('dir', 'auto');
-  
+
     div.innerHTML = `
       <span class="${role}">${role === 'user' ? 'You' : 'Assistant'}:</span>
-      <div class="message-content">${escapeHtml(text)}</div>
+      <div class="message-content" dir="auto">${formatTextContent(escapeHtml(text))}</div>
     `;
-  
+
     chat.appendChild(div);
     chat.scrollTop = chat.scrollHeight;
-  
+
     return div;
-  }
+}
 
 function escapeHtml(str) {
     return str
         .replaceAll('&', '&amp;')
         .replaceAll('<', '&lt;')
         .replaceAll('>', '&gt;');
+}
+
+function formatTextContent(text) {
+    if (!text) return '';
+    let formatted = text;
+    
+    // Normalize and clean up messy bullet patterns:
+    // Convert lines starting with combinations of asterisks and ampersands to a consistent bullet mark '✦'
+    formatted = formatted.replace(/^\s*([\*\-\u2022]|&amp;)\s+([\*\-\u2022]|&amp;)\s+/gm, '✦ ');
+    formatted = formatted.replace(/^\s*\*\*\s+([\*\-\u2022]|&amp;)\s+/gm, '✦ ');
+    formatted = formatted.replace(/^\s*([\*\-\u2022]|&amp;)\s+/gm, '✦ ');
+
+    // Organize list items: consecutive lines starting with '✦' are grouped together 
+    // and merged into a single beautiful horizontal list line, separated by a sleek spacer '✦'
+    let lines = formatted.split('\n');
+    let organizedLines = [];
+    let currentListGroup = [];
+
+    const flushListGroup = () => {
+        if (currentListGroup.length > 0) {
+            organizedLines.push(`<div class="single-line-list">${currentListGroup.join(' <span class="list-separator">✦</span> ')}</div>`);
+            currentListGroup = [];
+        }
+    };
+
+    for (let i = 0; i < lines.length; i++) {
+        let line = lines[i];
+        let trimmed = line.trim();
+
+        if (trimmed.startsWith('✦')) {
+            let itemContent = trimmed.substring(1).trim();
+            if (itemContent) {
+                currentListGroup.push(itemContent);
+            }
+        } else {
+            flushListGroup();
+            organizedLines.push(line);
+        }
+    }
+    flushListGroup();
+
+    formatted = organizedLines.join('\n');
+
+    // Parse bold markdown formatting: **text** -> <strong>text</strong>
+    formatted = formatted.replace(/\*\*([^\*]+)\*\*/g, '<strong>$1</strong>');
+    
+    // Parse italic markdown formatting: *text* -> <em>text</em>
+    formatted = formatted.replace(/\*([^\*]+)\*/g, '<em>$1</em>');
+    
+    return formatted;
 }
 
 async function sendPrompt() {
@@ -146,9 +195,14 @@ async function sendPrompt() {
 
         const assistantEl = document.createElement('div');
         assistantEl.className = 'message assistant';
-        assistantEl.innerHTML = '<span class="assistant">Assistant:</span> ';
+        assistantEl.innerHTML = `
+            <span class="assistant">Assistant:</span>
+            <div class="message-content" dir="auto"></div>
+        `;
         chat.appendChild(assistantEl);
         chat.scrollTop = chat.scrollHeight;
+
+        const contentEl = assistantEl.querySelector('.message-content');
 
         while (true) {
             const { value, done } = await reader.read();
@@ -162,8 +216,7 @@ async function sendPrompt() {
 
                 if (data.response) {
                     assistantText += data.response;
-                    assistantEl.innerHTML =
-                        `<span class="assistant">Assistant:</span> ${escapeHtml(assistantText)}`;
+                    contentEl.innerHTML = formatTextContent(escapeHtml(assistantText));
                     chat.scrollTop = chat.scrollHeight;
                 }
 
