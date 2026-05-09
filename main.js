@@ -216,8 +216,11 @@ async function sendPrompt() {
 
                 if (data.response) {
                     assistantText += data.response;
+                    const isAtBottom = chat.scrollHeight - chat.scrollTop - chat.clientHeight < 50;
                     contentEl.innerHTML = formatTextContent(escapeHtml(assistantText));
-                    chat.scrollTop = chat.scrollHeight;
+                    if (isAtBottom) {
+                        chat.scrollTop = chat.scrollHeight;
+                    }
                 }
 
                 if (data.done) {
