@@ -3,33 +3,69 @@
 
 <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Ollama Chat</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
+    <title>Kemobyte Ollama Chat</title>
     <link rel="stylesheet" href="style.css">
 </head>
 
 <body>
     <div class="app">
-        <h1 class="header">
-            <span>Ollama Chat</span>
+        <header class="header">
+            <span class="header-title">Kemobyte Ollama Chat</span>
 
             <div class="header-controls">
-                <select id="modelSelect"></select>
-                <button id="themeToggle" type="button">Dark</button>
+                <select id="modelSelect" aria-label="Select model"></select>
+                <button id="connectBtn" class="header-btn" type="button" title="Connection &amp; Mobile Access">
+                    <span class="status-dot" id="connectionDot"></span>
+                    <span>Connect</span>
+                </button>
+                <button id="themeToggle" class="header-btn" type="button">Dark</button>
             </div>
-        </h1>
+        </header>
 
         <div class="chat" id="chat"></div>
 
         <div class="input-bar">
-            <input dir="auto" id="prompt" type="text" placeholder="Type a prompt and press Enter..." autocomplete="off" />
+            <div class="input-row">
+                <textarea dir="auto" id="prompt" rows="1" enterkeyhint="send" placeholder="Type a prompt..." autocomplete="off"></textarea>
+                <button id="sendBtn" type="button">Send</button>
+            </div>
             <div class="status" id="status"></div>
         </div>
     </div>
 
-    <script src="main.js">
+    <div id="connectionModal" class="modal-backdrop" hidden>
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+            <div class="modal-header">
+                <h2 id="modalTitle">Connection &amp; Mobile Access</h2>
+                <button id="closeModalBtn" class="modal-close-btn" type="button" aria-label="Close">&times;</button>
+            </div>
 
-    </script>
+            <div class="modal-body">
+                <div class="connection-summary" id="connectionSummary">Checking connection...</div>
+
+                <div class="modal-section">
+                    <label class="modal-label" for="ollamaUrlInput">Ollama Endpoint</label>
+                    <p class="modal-hint">Leave on Auto when using the built-in server or same-host Ollama, or enter a custom LAN URL.</p>
+                    <div class="modal-input-row">
+                        <input id="ollamaUrlInput" type="url" inputmode="url" placeholder="http://192.168.1.24:11434" autocomplete="off" />
+                    </div>
+                    <div class="modal-actions">
+                        <button id="saveUrlBtn" class="primary-btn" type="button">Save &amp; Reconnect</button>
+                        <button id="autoUrlBtn" class="secondary-btn" type="button">Use Auto</button>
+                    </div>
+                </div>
+
+                <div class="modal-section" id="mobileAccessSection">
+                    <div class="modal-label">Open on Mobile (Wi-Fi / Hotspot)</div>
+                    <p class="modal-hint" id="mobileAccessHint">Connect your phone to the same Wi-Fi or hotspot and open one of these URLs:</p>
+                    <div class="mobile-url-list" id="mobileUrlList"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="main.js"></script>
 </body>
 
 </html>

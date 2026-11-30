@@ -1,0 +1,13 @@
+{
+  "name": "ollama-chat",
+  "version": "1.1.0",
+  "description": "Lightweight web chat interface for local Ollama models with desktop and mobile Wi-Fi/hotspot support.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
